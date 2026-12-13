@@ -4,13 +4,13 @@ Cyberpunk 割草／倖存者類網頁遊戲。玩家只控制移動，角色自�
 
 - 計劃書（線上版，可以留言和修改）：https://claude.ai/artifact/P7CWQozPjztCbhM4sVu2MX
 - **試玩**：https://b82243887-tech.github.io/offline-game/ （手機直接打開）
-- 進度：見 `PROGRESS_LOG.md`
+- 進度：見 `PROGRESS_LOG.md`（只在本機，不上傳）
 
 ## 資料夾
 
 | 路徑 | 內容 |
 | --- | --- |
-| `PROGRESS_LOG.md` | 進度紀錄和目前狀態，每次工作後更新 |
+| `PROGRESS_LOG.md` | 進度紀錄和目前狀態，每次工作後更新（只在本機） |
 | `CLAUDE.md` | 給 Claude 的項目規則 |
 | `docs/計劃書-v0.1.md` | 計劃書文字版（可編輯；只在本機，不上傳 GitHub） |
 | `docs/計劃書-v0.1.pdf` | 計劃書附圖版（時間線、架構圖、路線圖） |

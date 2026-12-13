@@ -6,3 +6,7 @@ tools/*.png
 docs/
 design/
 .claude/
+
+# 進度紀錄只留在本機
+PROGRESS_LOG.md
+.progress_backup.md
