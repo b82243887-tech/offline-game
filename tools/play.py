@@ -36,6 +36,7 @@ SIM = """
   const ms = performance.now() - t0;
   return { state: g.state, t: Math.round(g.t), lv: g.level, kills: g.kills, maxEnemies, evo: g.evo,
     msPerStep: +(ms / steps).toFixed(3), log: out, result: g.result,
+    chests: g.picks.filter(p => p.kind === 'chest').length, items: g.items.map(i => i.kind),
     weapons: g.weapons.map(w => w.id + ':' + w.lv), modules: g.moduleOrder.map(id => id + ':' + g.modules[id]) };
 }
 """

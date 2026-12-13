@@ -52,6 +52,22 @@ export const SPAWN = {
   despawnDist: 1500,
 };
 
+// 精英版普通敵人（2026-12-13 用戶要求：增加少量精英怪）
+export const ELITE = {
+  from: 60, every: 40,            // 1:00 起每 40 秒 1 隻
+  types: ['citizen', 'dog', 'worker'],
+  hpMul: 10, sizeMul: 2, dmgMul: 1.5, speedMul: 0.9, knockMul: 0.3,
+  color: 0xffd23f,
+};
+
+// 臨時道具（2026-12-13 用戶要求：增加補血掉落；計劃書初稿是 0.5%）
+export const PICKUPS = {
+  medkitChance: 0.012,  // 普通敵人掉醫療噴霧的機率
+  medkitHeal: 30,
+  maxMedkits: 5,        // 地上最多同時幾個
+  chestUpgrades: [[1, 0.6], [2, 0.3], [3, 0.1]], // 加密資料箱升級項目數：[數量, 機率]
+};
+
 export const XP = {
   need: (n) => Math.floor(5 * Math.pow(n, 1.5)), // 由 Lv n 升到 n+1
   maxGems: 300,

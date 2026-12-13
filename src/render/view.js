@@ -13,12 +13,14 @@ const C = {
   gem25: new THREE.Color(0xc04dff),
   white: new THREE.Color(0xffffff),
   dark: new THREE.Color(0x0b0614),
+  gold: new THREE.Color(0xffd23f),
+  heal: new THREE.Color(0x5dff9a),
 };
 const FX_COLORS = {
   mine: new THREE.Color(0xffe040), bomber: new THREE.Color(0xff8a20), missile: new THREE.Color(0xffb020),
   boom: new THREE.Color(0x5fd0ff), evo: new THREE.Color(0x9ff4ff), kill: new THREE.Color(0xff2bd6),
   laser: new THREE.Color(0xff3355), zap: new THREE.Color(0xa8c8ff), rail: new THREE.Color(0xff4fd8),
-  drone: new THREE.Color(0x50ffa0), phase: new THREE.Color(0xffffff),
+  drone: new THREE.Color(0x50ffa0), phase: new THREE.Color(0xffffff), elite: new THREE.Color(0xffd23f),
 };
 
 function triGeo() {
@@ -134,6 +136,7 @@ export class View {
     this.trailB = new Batch(S, circle, 4000, { additive: true, order: 1 });
     this.mineB = new Batch(S, hex, 64, { order: 2 });
     this.gemB = new Batch(S, diamond, 400, { order: 3 });
+    this.itemB = new Batch(S, quad, 64, { order: 3 });
     // 敵人：亮色外形 + 深色內芯 = 霓虹描邊感
     this.enemyOuter = {
       tri: new Batch(S, tri, 700, { order: 4 }),
@@ -211,6 +214,10 @@ export class View {
         case 'phase':
           this.fxRings.push({ x: ev.x, y: ev.y, r0: 40, r1: 8, age: 0, life: 0.3, col: FX_COLORS.phase });
           break;
+        case 'heal':
+          this.numbers.push({ x: ev.x, y: ev.y + 20, v: '+' + ev.v, age: 0, dx: 0, col: '#5dff9a' });
+          this.fxRings.push({ x: ev.x, y: ev.y, r0: 10, r1: 50, age: 0, life: 0.4, col: C.heal });
+          break;
         case 'hurt': this.shake = Math.max(this.shake, 0.3); this.hurtFlash = 0.25; break;
         case 'shake': this.shake = Math.max(this.shake, ev.amount); break;
       }
@@ -244,7 +251,7 @@ export class View {
     this.camera.position.set(cx, cy, 50);
     this.ground.position.set(this.camX, this.camY, -1);
 
-    for (const b of [this.trailB, this.mineB, this.gemB, this.bulletB, this.beamB, this.ringB, this.droneB, this.haloB, this.playerB]) b.begin();
+    for (const b of [this.trailB, this.mineB, this.gemB, this.itemB, this.bulletB, this.beamB, this.ringB, this.droneB, this.haloB, this.playerB]) b.begin();
     for (const k2 in this.enemyOuter) { this.enemyOuter[k2].begin(); this.enemyInner[k2].begin(); }
 
     // 火痕
@@ -271,6 +278,20 @@ export class View {
       this.haloB.add(gm.x, gm.y, 0, s * 2.2, s * 2.2, col, 0.5);
     }
 
+    // 臨時道具：醫療噴霧（白十字）、加密資料箱（金色方塊）
+    for (const it of g.items) {
+      const bob = 1 + Math.sin(g.t * 5 + it.x) * 0.12;
+      if (it.kind === 'medkit') {
+        this.itemB.add(it.x, it.y, 0, 9 * bob, 3 * bob, C.white);
+        this.itemB.add(it.x, it.y, 0, 3 * bob, 9 * bob, C.white);
+        this.haloB.add(it.x, it.y, 0, 30, 30, C.heal, 0.7);
+      } else {
+        this.itemB.add(it.x, it.y, g.t * 1.5, 9 * bob, 9 * bob, C.gold);
+        this.itemB.add(it.x, it.y, g.t * 1.5, 5 * bob, 5 * bob, C.dark);
+        this.haloB.add(it.x, it.y, 0, 44, 44, C.gold, 0.8);
+      }
+    }
+
     // 敵人
     for (const e of g.enemies) {
       if (!e.alive) continue;
@@ -283,6 +304,10 @@ export class View {
       if (e.type === 'drone') { shape = 'quad'; sx = sy = e.r * 0.8; rot = g.t * 6; }
       else if (e.type === 'dog') { shape = 'quad'; sx = e.r * 1.3; sy = e.r * 0.5; }
       else if (e.type === 'bomber') { shape = 'circle'; }
+      if (e.elite) {
+        this.enemyOuter[shape].add(e.x, e.y, rot, sx * 1.22, sy * 1.22, C.gold, kk);
+        this.haloB.add(e.x, e.y, 0, e.r * 3, e.r * 3, C.gold, 0.35);
+      }
       this.enemyOuter[shape].add(e.x, e.y, rot, sx, sy, col, kk);
       this.enemyInner[shape].add(e.x, e.y, rot, sx * 0.62, sy * 0.62, C.dark);
     }
@@ -373,7 +398,7 @@ export class View {
     this.playerB.add(P.x, P.y, P.face, ps, ps, C.player, blink);
     this.haloB.add(P.x, P.y, 0, 46, 46, C.cyan, 0.35 + P.stacks * 0.05);
 
-    for (const b of [this.trailB, this.mineB, this.gemB, this.bulletB, this.beamB, this.ringB, this.droneB, this.haloB, this.playerB]) b.end();
+    for (const b of [this.trailB, this.mineB, this.gemB, this.itemB, this.bulletB, this.beamB, this.ringB, this.droneB, this.haloB, this.playerB]) b.end();
     for (const k2 in this.enemyOuter) { this.enemyOuter[k2].end(); this.enemyInner[k2].end(); }
 
     this.renderer.render(this.scene, this.camera);
@@ -401,7 +426,7 @@ export class View {
       const py = H / 2 - (n.y + n.age * 40 - cy) * sy;
       x.globalAlpha = 1 - Math.max(0, n.age - 0.35) / 0.25;
       x.strokeText(n.v, px, py);
-      x.fillStyle = '#fff';
+      x.fillStyle = n.col || '#fff';
       x.fillText(n.v, px, py);
     }
     x.globalAlpha = 1;

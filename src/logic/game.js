@@ -1,7 +1,7 @@
 // 邏輯層主體：只處理平面 x、y 座標，不依賴畫面層。
 // 畫面層讀取這裡的狀態，並消耗 g.events（每幀清空）。
 import {
-  PLAYER, CHARACTER, PLAYER_BASE_SPEED, RUN_LENGTH, ENEMIES, XP, SLOTS, SHARDS,
+  PLAYER, CHARACTER, PLAYER_BASE_SPEED, RUN_LENGTH, ENEMIES, XP, SLOTS, SHARDS, ELITE, PICKUPS, WEAPONS, MODULES,
 } from './config.js';
 import { SpatialHash } from './spatialHash.js';
 import { makeRng } from './rng.js';
@@ -41,6 +41,8 @@ export class Game {
     this.mines = [];
     this.wells = [];
     this.clouds = [];
+    this.items = [];
+    this.nextElite = 0;
     this.trail = []; this.trailHead = 0; this.trailTick = 0;
     this.beams = [];
     this.drones = [];
@@ -79,6 +81,7 @@ export class Game {
     this.updateBullets(dt);
     this.updateContacts();
     this.updateGems(dt);
+    this.updateItems();
     this.cleanupTrail();
 
     if (this.state === 'play' && this.t >= RUN_LENGTH) this.finish('won');
@@ -220,7 +223,7 @@ export class Game {
     if (stun > e.stun) e.stun = stun;
     if (knock) {
       const P = this.player, dx = e.x - P.x, dy = e.y - P.y, L = Math.hypot(dx, dy) || 1;
-      const kmul = e.type === 'worker' ? 0.4 : 1;
+      const kmul = (e.type === 'worker' ? 0.4 : 1) * (e.elite ? ELITE.knockMul : 1);
       e.kx += (dx / L) * knock * kmul;
       e.ky += (dy / L) * knock * kmul;
     }
@@ -241,8 +244,9 @@ export class Game {
       if ((e.x - x) ** 2 + (e.y - y) ** 2 < rr * rr) {
         if (knock) {
           const dx = e.x - x, dy = e.y - y, L = Math.hypot(dx, dy) || 1;
-          e.kx += (dx / L) * knock;
-          e.ky += (dy / L) * knock;
+          const km = e.elite ? ELITE.knockMul : 1;
+          e.kx += (dx / L) * knock * km;
+          e.ky += (dy / L) * knock * km;
         }
         this.damage(e, base, src, 0, stun);
       }
@@ -277,6 +281,17 @@ export class Game {
     this.events.push({ type: 'kill', x: e.x, y: e.y, etype: e.type });
     let blue = 0;
     for (const [from, ch] of XP.blueChance) if (this.t >= from) blue = ch;
+    if (e.elite) {
+      // 精英：必掉加密資料箱 + 紫色數據點
+      this.items.push({ kind: 'chest', x: e.x, y: e.y });
+      this.gems.push({ x: e.x + 14, y: e.y, v: 25, magnet: false, sp: 0 });
+      this.events.push({ type: 'blast', x: e.x, y: e.y, r: 90, color: 'elite' });
+      this.events.push({ type: 'shake', amount: 0.4 });
+    } else if (this.rng.next() < PICKUPS.medkitChance) {
+      let n = 0;
+      for (const it of this.items) if (it.kind === 'medkit') n++;
+      if (n < PICKUPS.maxMedkits) this.items.push({ kind: 'medkit', x: e.x, y: e.y });
+    }
     const v = e.type === 'worker' ? 5 : this.rng.next() < blue ? 5 : 1;
     this.gems.push({ x: e.x, y: e.y, v, magnet: false, sp: 0 });
     if (this.gems.length > XP.maxGems) {
@@ -351,6 +366,41 @@ export class Game {
         }
       }
     }
+  }
+
+  updateItems() {
+    const P = this.player, it = this.items;
+    for (let i = it.length - 1; i >= 0; i--) {
+      const d = it[i];
+      const rr = P.r + 16;
+      if ((d.x - P.x) ** 2 + (d.y - P.y) ** 2 > rr * rr) continue;
+      it.splice(i, 1);
+      if (d.kind === 'medkit') {
+        const before = P.hp;
+        P.hp = Math.min(P.maxHp, P.hp + PICKUPS.medkitHeal);
+        this.events.push({ type: 'heal', x: P.x, y: P.y, v: Math.round(P.hp - before) });
+      } else if (d.kind === 'chest') this.openChest();
+    }
+  }
+
+  // 加密資料箱：隨機升級 1–3 項已有的武器或模組
+  openChest() {
+    let r = this.rng.next(), n = 1;
+    for (const [k, p] of PICKUPS.chestUpgrades) { if (r < p) { n = k; break; } r -= p; }
+    const names = [];
+    for (let i = 0; i < n; i++) {
+      const cands = [];
+      for (const w of this.weapons) if (w.lv < SLOTS.maxLevel) cands.push({ kind: 'weapon', id: w.id });
+      for (const id of this.moduleOrder) if (this.modules[id] < SLOTS.maxLevel) cands.push({ kind: 'module', id });
+      if (!cands.length) break;
+      const c = this.rng.pick(cands);
+      if (c.kind === 'weapon') { this.weaponMap[c.id].lv++; names.push(`${WEAPONS[c.id].short} Lv${this.weaponMap[c.id].lv}`); }
+      else { this.modules[c.id]++; names.push(`${MODULES[c.id].short} Lv${this.modules[c.id]}`); }
+      this.picks.push({ t: Math.round(this.t), lv: this.level, kind: 'chest', id: c.id, to: c.kind === 'weapon' ? this.weaponMap[c.id].lv : this.modules[c.id] });
+    }
+    this.recomputeStats();
+    if (!names.length) { this.runShards += 10; names.push('晶片碎片 +10'); }
+    this.events.push({ type: 'warn', text: '資料箱：' + names.join('、') });
   }
 
   addXp(v) {

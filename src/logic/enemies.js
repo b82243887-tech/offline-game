@@ -1,5 +1,5 @@
 // 敵人生成和行為
-import { ENEMIES, SPAWN, ENEMY_BASE_SPEED, RUN_LENGTH } from './config.js';
+import { ENEMIES, SPAWN, ENEMY_BASE_SPEED, RUN_LENGTH, ELITE } from './config.js';
 
 const tmp = [];
 
@@ -22,6 +22,7 @@ export function spawnEnemy(g, type, x, y) {
   e.trailMark = -1; e.flash = 0;
   e.dx = 0; e.dy = 0; e.face = 0;
   e.state = 0; e.timer = 0; e.side = 0;
+  e.elite = false;
   g.enemyCount++;
   return e;
 }
@@ -77,6 +78,22 @@ export function updateSpawns(g, dt) {
     for (let i = 0; i < n; i++) {
       const e = spawnEnemy(g, 'dog', P.x + side * (g.viewW / 2 + 60), P.y + rng.range(-g.viewH / 3, g.viewH / 3));
       if (e) e.side = i % 2 ? 1 : -1;
+    }
+  }
+
+  // 精英：體型 2 倍、生命 10 倍、金色外框
+  if (g.t >= ELITE.from && g.t >= g.nextElite) {
+    g.nextElite = g.t + ELITE.every;
+    const types = ELITE.types.filter((k) => g.t >= ENEMIES[k].from);
+    const a = rng.range(0, Math.PI * 2);
+    const e = spawnEnemy(g, rng.pick(types), P.x + Math.cos(a) * R, P.y + Math.sin(a) * R);
+    if (e) {
+      e.elite = true;
+      e.hp = e.maxHp = e.maxHp * ELITE.hpMul;
+      e.r *= ELITE.sizeMul;
+      e.dmg *= ELITE.dmgMul;
+      e.speed *= ELITE.speedMul;
+      g.events.push({ type: 'warn', text: '精英出現！' });
     }
   }
 

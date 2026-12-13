@@ -81,7 +81,7 @@ export const WEAPON_UPDATE = {
         if (!e.alive) continue;
         const dx = wl.x - e.x, dy = wl.y - e.y, d = Math.hypot(dx, dy);
         if (d > wl.r + e.r) continue;
-        if (d > 6) {
+        if (d > 6 && !(e.elite && lv < 4)) {
           const step = Math.min(d - 4, wl.pull * (e.type === 'worker' && lv < 4 ? 0.4 : 1) * (0.5 + 0.5 * d / wl.r) * dt);
           e.x += (dx / d) * step;
           e.y += (dy / d) * step;
