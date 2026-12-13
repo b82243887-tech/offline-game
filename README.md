@@ -3,6 +3,7 @@
 Cyberpunk 割草／倖存者類網頁遊戲。玩家只控制移動，角色自動開火，在 15 分鐘內打穿成千上萬的義體暴走者。手機直向優先，同時支援鍵盤。
 
 - 計劃書（線上版，可以留言和修改）：https://claude.ai/artifact/P7CWQozPjztCbhM4sVu2MX
+- **試玩**：https://b82243887-tech.github.io/offline-game/ （手機直接打開）
 - 進度：見 `PROGRESS_LOG.md`
 
 ## 資料夾
