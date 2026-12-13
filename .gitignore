@@ -1,0 +1,8 @@
+node_modules/
+dist/
+tools/*.png
+.claude/settings.local.json
+# 計劃書和畫風樣本只留在本機，不公開
+docs/
+design/
+.claude/
